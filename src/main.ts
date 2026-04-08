@@ -12,6 +12,12 @@ async function bootstrap() {
   app.use(helmet());
   app.use(compression());
 
+  // CORS
+  app.enableCors({
+    origin: process.env.FRONTEND_URL ?? 'http://localhost:3000',
+    credentials: true,
+  });
+
   // Global validation pipe
   app.useGlobalPipes(
     new ValidationPipe({
@@ -23,8 +29,10 @@ async function bootstrap() {
 
   // Swagger configuration
   const config = new DocumentBuilder()
-    .setTitle('Chat API')
-    .setDescription('Authentication API with JWT and PostgreSQL')
+    .setTitle('Life Manager API')
+    .setDescription(
+      'Personal life management API — tasks, reminders, expenses and more',
+    )
     .setVersion('1.0')
     .addBearerAuth(
       {

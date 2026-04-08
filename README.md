@@ -50,6 +50,7 @@ Servidor rodando em: **http://localhost:3000**
 ### Autenticação
 
 #### Registrar Usuário
+
 ```http
 POST /auth/register
 Content-Type: application/json
@@ -61,6 +62,7 @@ Content-Type: application/json
 ```
 
 #### Login
+
 ```http
 POST /auth/login
 Content-Type: application/json
@@ -72,12 +74,14 @@ Content-Type: application/json
 ```
 
 #### Logout (Protegido)
+
 ```http
 POST /auth/logout
 Authorization: Bearer {accessToken}
 ```
 
 #### Refresh Token
+
 ```http
 POST /auth/refresh
 Authorization: Bearer {refreshToken}
@@ -86,6 +90,7 @@ Authorization: Bearer {refreshToken}
 ## 🛠️ Scripts Disponíveis
 
 ### Aplicação
+
 ```bash
 npm run start:dev      # Desenvolvimento com hot-reload
 npm run start:prod     # Produção
@@ -93,6 +98,7 @@ npm run build          # Build da aplicação
 ```
 
 ### Banco de Dados
+
 ```bash
 npm run db:setup       # Setup automático do PostgreSQL (Docker)
 npm run db:start       # Iniciar PostgreSQL (Docker)
@@ -101,6 +107,7 @@ npm run db:reset       # Resetar banco de dados (Docker)
 ```
 
 ### Prisma
+
 ```bash
 npm run prisma:generate  # Gerar Prisma Client
 npm run prisma:migrate   # Criar e aplicar migration

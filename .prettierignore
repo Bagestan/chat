@@ -1,0 +1,19 @@
+# Build output
+dist/
+coverage/
+
+# Dependencies
+node_modules/
+
+# Prisma generated client
+node_modules/.prisma/
+node_modules/@prisma/client/
+
+# Lock files
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# Env files
+.env
+.env.*
