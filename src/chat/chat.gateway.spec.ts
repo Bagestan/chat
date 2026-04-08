@@ -15,4 +15,11 @@ describe('ChatGateway', () => {
   it('should be defined', () => {
     expect(gateway).toBeDefined();
   });
+
+  describe('handleMessage', () => {
+    it('should return "Hello world!"', () => {
+      const result = gateway.handleMessage({} as any, {});
+      expect(result).toBe('Hello world!');
+    });
+  });
 });
