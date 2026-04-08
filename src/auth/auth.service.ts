@@ -1,8 +1,8 @@
 import {
-    Injectable,
-    ConflictException,
-    UnauthorizedException,
-    ForbiddenException,
+  Injectable,
+  ConflictException,
+  UnauthorizedException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -13,139 +13,135 @@ import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class AuthService {
-    constructor(
-        private prisma: PrismaService,
-        private jwt: JwtService,
-        private config: ConfigService,
-    ) { }
+  constructor(
+    private prisma: PrismaService,
+    private jwt: JwtService,
+    private config: ConfigService,
+  ) {}
 
-    async register(dto: RegisterDto) {
-        const existingUser = await this.prisma.user.findUnique({
-            where: { email: dto.email },
-        });
+  async register(dto: RegisterDto) {
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email: dto.email.toLowerCase().trim() },
+    });
 
-        if (existingUser) {
-            throw new ConflictException('Email already exists');
-        }
-
-        const passwordHash = await bcrypt.hash(dto.password, 12);
-
-        const user = await this.prisma.user.create({
-            data: {
-                email: dto.email,
-                passwordHash,
-            },
-        });
-
-        const tokens = await this.getTokens(user.id, user.email, user.role);
-        await this.updateRefreshToken(user.id, tokens.refreshToken);
-
-        return {
-            accessToken: tokens.accessToken,
-            refreshToken: tokens.refreshToken,
-        };
+    if (existingUser) {
+      throw new ConflictException('Email already exists');
     }
 
-    async login(dto: LoginDto) {
-        const user = await this.prisma.user.findUnique({
-            where: { email: dto.email },
-        });
+    const passwordHash = await bcrypt.hash(dto.password, 12);
 
-        if (!user) {
-            throw new UnauthorizedException('Invalid credentials');
-        }
+    const user = await this.prisma.user.create({
+      data: {
+        email: dto.email.toLowerCase().trim(),
+        passwordHash,
+      },
+    });
 
-        const passwordMatches = await bcrypt.compare(
-            dto.password,
-            user.passwordHash,
-        );
+    const tokens = await this.getTokens(user.id, user.email, user.role);
+    await this.updateRefreshToken(user.id, tokens.refreshToken);
 
-        if (!passwordMatches) {
-            throw new UnauthorizedException('Invalid credentials');
-        }
+    return {
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+    };
+  }
 
-        const tokens = await this.getTokens(user.id, user.email, user.role);
-        await this.updateRefreshToken(user.id, tokens.refreshToken);
+  async login(dto: LoginDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email.toLowerCase().trim() },
+    });
 
-        return {
-            accessToken: tokens.accessToken,
-            refreshToken: tokens.refreshToken,
-        };
+    if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
     }
 
-    async logout(userId: string) {
-        await this.prisma.user.updateMany({
-            where: {
-                id: userId,
-                refreshToken: { not: null },
-            },
-            data: {
-                refreshToken: null,
-            },
-        });
+    const passwordMatches = await bcrypt.compare(
+      dto.password,
+      user.passwordHash,
+    );
 
-        return { message: 'Logged out successfully' };
+    if (!passwordMatches) {
+      throw new UnauthorizedException('Invalid credentials');
     }
 
-    async refreshTokens(userId: string, rt: string) {
-        const user = await this.prisma.user.findUnique({
-            where: { id: userId },
-        });
+    const tokens = await this.getTokens(user.id, user.email, user.role);
+    const { accessToken, refreshToken } = tokens;
+    await this.updateRefreshToken(user.id, refreshToken);
 
-        if (!user || !user.refreshToken) {
-            throw new ForbiddenException('Access Denied');
-        }
+    return { accessToken, refreshToken };
+  }
 
-        const rtMatches = await bcrypt.compare(rt, user.refreshToken);
+  async logout(userId: string) {
+    await this.prisma.user.updateMany({
+      where: {
+        id: userId,
+        refreshTokenHash: { not: null },
+      },
+      data: {
+        refreshTokenHash: null,
+      },
+    });
 
-        if (!rtMatches) {
-            throw new ForbiddenException('Access Denied');
-        }
+    return { message: 'Logged out successfully' };
+  }
 
-        const tokens = await this.getTokens(user.id, user.email, user.role);
-        await this.updateRefreshToken(user.id, tokens.refreshToken);
+  async refreshTokens(userId: string, rt: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
 
-        return {
-            accessToken: tokens.accessToken,
-            refreshToken: tokens.refreshToken,
-        };
+    if (!user || !user.refreshTokenHash) {
+      throw new ForbiddenException('Access Denied');
     }
 
-    async getTokens(userId: string, email: string, role: string) {
-        const jwtPayload = {
-            sub: userId,
-            email,
-            role,
-        };
+    const rtMatches = await bcrypt.compare(rt, user.refreshTokenHash);
 
-        const [accessToken, refreshToken] = await Promise.all([
-            this.jwt.signAsync(jwtPayload, {
-                secret: this.config.get('JWT_ACCESS_SECRET'),
-                expiresIn: this.config.get('JWT_ACCESS_EXPIRY'),
-            }),
-            this.jwt.signAsync(
-                {
-                    sub: userId,
-                    email,
-                },
-                {
-                    secret: this.config.get('JWT_REFRESH_SECRET'),
-                    expiresIn: this.config.get('JWT_REFRESH_EXPIRY'),
-                },
-            ),
-        ]);
-
-        return {
-            accessToken,
-            refreshToken,
-        };
+    if (!rtMatches) {
+      throw new ForbiddenException('Access Denied');
     }
 
-    async updateRefreshToken(userId: string, rt: string) {
-        const hash = await bcrypt.hash(rt, 12);
-        await this.prisma.user.update({
-            where: { id: userId },
-            data: { refreshToken: hash },
-        });
-    }
+    const tokens = await this.getTokens(user.id, user.email, user.role);
+    const { accessToken, refreshToken } = tokens;
+    await this.updateRefreshToken(user.id, refreshToken);
+
+    return { accessToken, refreshToken };
+  }
+
+  private async getTokens(userId: string, email: string, role: string) {
+    const jwtPayload = {
+      sub: userId,
+      email,
+      role,
+    };
+
+    const [accessToken, refreshToken] = await Promise.all([
+      this.jwt.signAsync(jwtPayload, {
+        secret: this.config.get('JWT_ACCESS_SECRET'),
+        expiresIn: this.config.get('JWT_ACCESS_EXPIRY'),
+      }),
+      this.jwt.signAsync(
+        {
+          sub: userId,
+          email,
+        },
+        {
+          secret: this.config.get('JWT_REFRESH_SECRET'),
+          expiresIn: this.config.get('JWT_REFRESH_EXPIRY'),
+        },
+      ),
+    ]);
+
+    return {
+      accessToken,
+      refreshToken,
+    };
+  }
+
+  private async updateRefreshToken(userId: string, rt: string) {
+    const hash = await bcrypt.hash(rt, 12);
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { refreshTokenHash: hash },
+    });
+  }
 }

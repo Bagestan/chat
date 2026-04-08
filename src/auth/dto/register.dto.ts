@@ -8,7 +8,7 @@ export class RegisterDto {
   })
   @IsEmail()
   @IsNotEmpty()
-  email: string;
+  email!: string;
 
   @ApiProperty({
     example: 'Strong@Pass123',
@@ -22,5 +22,5 @@ export class RegisterDto {
     minSymbols: 1,
   })
   @IsNotEmpty()
-  password: string;
+  password!: string;
 }
