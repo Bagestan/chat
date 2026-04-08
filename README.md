@@ -1,98 +1,212 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Chat Application - NestJS + PostgreSQL + Prisma + JWT
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Sistema de autenticação completo com NestJS, PostgreSQL, Prisma ORM e JWT.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## 🚀 Quick Start
 
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+### 1. Instalar Dependências
 
 ```bash
-$ npm install
+npm install
 ```
 
-## Compile and run the project
+### 2. Configurar PostgreSQL
+
+**Opção A: Usar Docker (Recomendado)**
 
 ```bash
-# development
-$ npm run start
+# Rodar script de setup automático
+npm run db:setup
 
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+# Ou manualmente
+docker-compose up -d
+npx prisma db push
 ```
 
-## Run tests
+**Opção B: PostgreSQL Local ou Cloud**
+
+Veja instruções detalhadas em [POSTGRESQL_SETUP.md](./POSTGRESQL_SETUP.md)
+
+### 3. Configurar Variáveis de Ambiente
+
+Edite o arquivo `.env` com suas credenciais:
+
+```env
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/chat_db?schema=public"
+JWT_ACCESS_SECRET="seu-secret-aqui"
+JWT_REFRESH_SECRET="seu-secret-aqui"
+```
+
+### 4. Iniciar Aplicação
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run start:dev
 ```
 
-## Deployment
+Servidor rodando em: **http://localhost:3000**
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## 📋 Endpoints da API
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### Autenticação
+
+#### Registrar Usuário
+```http
+POST /auth/register
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "Strong@Pass123"
+}
+```
+
+#### Login
+```http
+POST /auth/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "Strong@Pass123"
+}
+```
+
+#### Logout (Protegido)
+```http
+POST /auth/logout
+Authorization: Bearer {accessToken}
+```
+
+#### Refresh Token
+```http
+POST /auth/refresh
+Authorization: Bearer {refreshToken}
+```
+
+## 🛠️ Scripts Disponíveis
+
+### Aplicação
+```bash
+npm run start:dev      # Desenvolvimento com hot-reload
+npm run start:prod     # Produção
+npm run build          # Build da aplicação
+```
+
+### Banco de Dados
+```bash
+npm run db:setup       # Setup automático do PostgreSQL (Docker)
+npm run db:start       # Iniciar PostgreSQL (Docker)
+npm run db:stop        # Parar PostgreSQL (Docker)
+npm run db:reset       # Resetar banco de dados (Docker)
+```
+
+### Prisma
+```bash
+npm run prisma:generate  # Gerar Prisma Client
+npm run prisma:migrate   # Criar e aplicar migration
+npm run prisma:push      # Aplicar schema sem migration
+npm run prisma:studio    # Abrir Prisma Studio (GUI)
+```
+
+## 🔒 Segurança
+
+- ✅ Senhas hasheadas com bcrypt (12 rounds)
+- ✅ JWT com access token (15min) e refresh token (7d)
+- ✅ Refresh tokens hasheados no banco
+- ✅ Rate limiting (10 req/60s nos endpoints de auth)
+- ✅ Helmet para headers HTTP seguros
+- ✅ Validação global com class-validator
+- ✅ Senha forte obrigatória (8+ chars, maiúscula, número, símbolo)
+
+## 📁 Estrutura do Projeto
+
+```
+src/
+├── auth/
+│   ├── decorators/       # @Roles(), @GetCurrentUser()
+│   ├── dto/              # RegisterDto, LoginDto
+│   ├── guards/           # JwtAuthGuard, RolesGuard
+│   ├── strategies/       # JWT strategies
+│   ├── auth.controller.ts
+│   ├── auth.service.ts
+│   └── auth.module.ts
+├── prisma/
+│   ├── prisma.service.ts
+│   └── prisma.module.ts
+├── app.module.ts
+└── main.ts
+
+prisma/
+├── schema.prisma         # Schema do banco
+└── migrations/           # Migrations
+```
+
+## 🎯 Funcionalidades
+
+- [x] Registro de usuários
+- [x] Login com JWT
+- [x] Refresh token
+- [x] Logout
+- [x] Role-based access control (USER/ADMIN)
+- [x] Validação de senha forte
+- [x] Rate limiting
+- [x] Middleware de segurança
+- [x] PostgreSQL com Prisma ORM
+
+## 📚 Documentação
+
+- [SETUP.md](./SETUP.md) - Guia completo de instalação e uso
+- [POSTGRESQL_SETUP.md](./POSTGRESQL_SETUP.md) - Configuração do PostgreSQL
+- [RUNNING.md](./RUNNING.md) - Guia de uso da API
+
+## 🐳 Docker
+
+O projeto inclui `docker-compose.yml` para rodar PostgreSQL:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+# Iniciar
+docker-compose up -d
+
+# Parar
+docker-compose down
+
+# Ver logs
+docker logs chat-postgres
+
+# Resetar (apaga dados)
+docker-compose down -v
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## 🔧 Tecnologias
 
-## Resources
+- **NestJS** - Framework Node.js
+- **PostgreSQL** - Banco de dados
+- **Prisma** - ORM
+- **JWT** - Autenticação
+- **Passport** - Estratégias de autenticação
+- **bcrypt** - Hash de senhas
+- **class-validator** - Validação de DTOs
+- **Helmet** - Segurança HTTP
+- **Throttler** - Rate limiting
 
-Check out a few resources that may come in handy when working with NestJS:
+## 📝 Variáveis de Ambiente
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+```env
+DATABASE_URL=          # Connection string do PostgreSQL
+JWT_ACCESS_SECRET=     # Secret para access token
+JWT_REFRESH_SECRET=    # Secret para refresh token
+JWT_ACCESS_EXPIRY=     # Tempo de expiração do access token
+JWT_REFRESH_EXPIRY=    # Tempo de expiração do refresh token
+```
 
-## Support
+## 🤝 Contribuindo
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+1. Fork o projeto
+2. Crie uma branch (`git checkout -b feature/nova-feature`)
+3. Commit suas mudanças (`git commit -m 'feat: adiciona nova feature'`)
+4. Push para a branch (`git push origin feature/nova-feature`)
+5. Abra um Pull Request
 
-## Stay in touch
+## 📄 Licença
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+UNLICENSED
