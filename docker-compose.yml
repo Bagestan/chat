@@ -6,9 +6,9 @@ services:
     container_name: chat-postgres
     restart: always
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: 248404
-      POSTGRES_DB: chat_db
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-chat_db}
     ports:
       - '5432:5432'
     volumes:
